@@ -1,266 +1,260 @@
-# 🏋️ Academia Web
+# Academia Web
 
-Frontend da **Academia API**, desenvolvido com **React**, **TypeScript** e **Material UI**, seguindo uma arquitetura escalável baseada em **Feature-First**, com componentes reutilizáveis, hooks customizados e foco em responsividade.
+Aplicação web para gestão de academia desenvolvida com React 19, TypeScript e Material UI.
 
-O objetivo do projeto é fornecer uma interface moderna para gerenciamento de academias, permitindo administrar alunos, planos, matrículas, personais, treinos e exercícios de forma organizada e intuitiva.
+O sistema centraliza autenticação, dashboard, alunos, personais, planos, matrículas, exercícios, treinos e loja em uma interface responsiva baseada em módulos independentes.
 
----
+## Principais recursos
 
-# 🚀 Tecnologias Utilizadas
+- Login e cadastro de alunos com validação.
+- Cadastro com fluxo de pagamento PIX.
+- Controle de acesso por perfil de usuário.
+- Dashboard administrativo e visão para alunos.
+- CRUD de alunos, personais, planos, matrículas, exercícios, treinos e produtos.
+- Busca, filtros, paginação, estados de carregamento e mensagens de erro.
+- Ativação e desativação de registros.
+- Layout responsivo para desktop e dispositivos móveis.
+- Tema escuro com identidade visual própria.
+- Testes unitários de regras, serviços, hooks e rotas.
 
-## Frontend
+## Tecnologias
 
 - React 19
 - TypeScript
 - Vite
-- Material UI (MUI)
+- Material UI
 - React Router DOM
 - Axios
 - React Hook Form
 - Zod
-- React Context API
+- Vitest
+- Testing Library
+- jsdom
 
----
+## Pré-requisitos
 
-# 📂 Estrutura do Projeto
+- Node.js 22
+- npm
+- Academia API disponível em execução
+
+## Configuração da API
+
+A URL base da API é definida no arquivo `.env`:
+
+```env
+VITE_API_URL=http://localhost:8080/api
+```
+
+Por padrão, a aplicação espera que a API esteja disponível em `http://localhost:8080/api`.
+
+Os tokens JWT são armazenados no `localStorage` com a chave `academia.token`. O interceptor Axios envia o token no cabeçalho:
+
+```http
+Authorization: Bearer <token>
+```
+
+Quando a API responde com status `401`, o interceptor remove o token e redireciona o usuário para a tela de login.
+
+## Instalação e execução
+
+```powershell
+git clone https://github.com/BrenoRodrigues05/academia-web.git
+cd academia-web
+npm install
+npm run dev
+```
+
+A aplicação será iniciada pelo Vite. Normalmente fica disponível em `http://localhost:5173`.
+
+## Scripts disponíveis
+
+| Comando | Descrição |
+|---|---|
+| `npm run dev` | Inicia o servidor de desenvolvimento |
+| `npm run build` | Executa a compilação TypeScript e o build de produção |
+| `npm run preview` | Pré-visualiza o build de produção |
+| `npm run lint` | Executa o ESLint |
+| `npm run lint:fix` | Corrige problemas do ESLint quando possível |
+| `npm run format` | Formata os arquivos com Prettier |
+| `npm test` | Executa a suíte unitária |
+| `npm run test:watch` | Executa os testes em modo watch |
+| `npm run test:coverage` | Executa os testes e gera relatório de cobertura |
+
+## Funcionalidades por módulo
+
+### Dashboard
+
+- Estatísticas de alunos, planos, personais e treinos para perfis administrativos.
+- Atalhos para treinos e planos para usuários do tipo aluno.
+
+### Autenticação
+
+- Login com usuário e senha.
+- Registro de aluno.
+- Seleção de plano durante o cadastro.
+- Exibição de dados de pagamento PIX.
+- Persistência da sessão no navegador.
+- Logout e redirecionamento.
+
+### Alunos
+
+- Listagem paginada.
+- Busca por nome ou e-mail.
+- Filtros por status, gênero e faixa etária.
+- Cadastro, edição e exclusão.
+- Ativação ou desativação.
+- Permissões adicionais para usuários do tipo personal.
+
+### Personais
+
+- Cadastro e gerenciamento de personais.
+- Informações como CREF, especialidade, contato e gênero.
+
+### Planos
+
+- Cadastro e gerenciamento de planos.
+- Tipos mensal, trimestral e anual.
+- Valor, descrição e imagem opcional.
+
+### Matrículas
+
+- Associação de alunos a planos.
+- Definição do status da matrícula.
+
+### Exercícios
+
+- Cadastro e gerenciamento de exercícios.
+- Associação a grupos musculares.
+- Descrição dos movimentos.
+
+### Treinos
+
+- Criação de treinos para alunos.
+- Associação de personal responsável.
+- Período de vigência.
+- Inclusão de exercícios com séries, repetições e descanso.
+- Impede exercícios duplicados em um mesmo treino.
+
+### Produtos e loja
+
+- Administração de produtos, estoque e preços.
+- Busca e filtro por disponibilidade.
+- Visualização da loja por perfis autorizados.
+
+## Controle de acesso
+
+Os perfis disponíveis são:
+
+- `SUPER_ADMIN`
+- `ADMIN`
+- `PERSONAL`
+- `ALUNO`
+
+| Rota | Perfis permitidos |
+|---|---|
+| `/dashboard` | Todos os usuários autenticados |
+| `/produtos` | `SUPER_ADMIN`, `ADMIN` |
+| `/alunos` | `SUPER_ADMIN`, `ADMIN`, `PERSONAL` |
+| `/personais` | `SUPER_ADMIN`, `ADMIN` |
+| `/planos` | `SUPER_ADMIN`, `ADMIN`, `PERSONAL`, `ALUNO` |
+| `/loja` | `SUPER_ADMIN`, `ADMIN`, `ALUNO` |
+| `/matriculas` | `SUPER_ADMIN`, `ADMIN`, `PERSONAL` |
+| `/exercicios` | `SUPER_ADMIN`, `ADMIN`, `PERSONAL` |
+| `/treinos` | `SUPER_ADMIN`, `ADMIN`, `PERSONAL`, `ALUNO` |
+| `/register` | Usuário não autenticado |
+
+Usuários não autenticados são redirecionados para a página de login. Usuários autenticados não podem acessar as rotas públicas e são impedidos de abrir rotas de perfil não autorizado.
+
+## Arquitetura
+
+O projeto utiliza uma arquitetura Feature-First.
 
 ```text
-src
-│
-├── api
-│   ├── axios.ts
-│   ├── interceptors.ts
-│   └── index.ts
-│
-├── assets
-│
-├── components
-│   ├── common
-│   ├── crud
-│   ├── feedback
-│   ├── form
-│   └── layout
-│
-├── features
-│   └── alunos
-│       ├── api
-│       ├── components
-│       ├── hooks
-│       ├── mappers
-│       ├── pages
-│       ├── schemas
-│       ├── types
-│       └── index.ts
-│
-├── hooks
-│
-├── layouts
-│
-├── providers
-│
-├── routes
-│
-├── shared
-│   ├── constants
-│   ├── enums
-│   ├── helpers
-│   ├── types
-│   ├── utils
-│   └── validators
-│
-├── styles
-│
+src/
+├── api/                 # Instância Axios, interceptors e CRUD base
+├── components/          # Componentes reutilizáveis de CRUD, UI e feedback
+├── features/            # Módulos independentes da aplicação
+│   ├── alunos/
+│   ├── auth/
+│   ├── dashboard/
+│   ├── exercicios/
+│   ├── loading/
+│   ├── loja/
+│   ├── matriculas/
+│   ├── personais/
+│   ├── planos/
+│   └── treinos/
+├── hooks/               # Hooks compartilhados
+├── layouts/             # Layout principal da aplicação
+├── providers/           # Providers globais
+├── routes/              # Rotas públicas e protegidas
+├── shared/              # Enums, tipos e recursos compartilhados
+├── theme/               # Tema, paleta e tipografia
+├── test/                # Configuração e testes unitários
 ├── App.tsx
 └── main.tsx
 ```
 
----
+Cada feature pode conter:
 
-# 🏛️ Arquitetura
+- `components`: componentes específicos da funcionalidade.
+- `pages`: páginas associadas às rotas.
+- `hooks`: gerenciamento de estado e operações.
+- `api` ou `services`: comunicação com a API.
+- `types`: tipos e contratos de dados.
+- `validation`: schemas Zod de validação.
 
-A aplicação segue uma arquitetura **Feature-First**, onde cada módulo concentra tudo o que é necessário para funcionar.
+## Testes unitários
 
-```text
-Feature
+A suíte utiliza Vitest, Testing Library e jsdom.
 
-↓
+Os testes atuais cobrem:
 
-API
+- Storage de token JWT.
+- Serviços de autenticação e CRUD.
+- Interceptors do Axios.
+- Provider de autenticação.
+- Hook `useCrud`.
+- Schemas Zod de alunos, personais, planos, matrículas, exercícios, produtos, cadastro e treinos.
+- Proteção de rotas públicas e privadas.
 
-↓
+Execute:
 
-Hooks
-
-↓
-
-Componentes
-
-↓
-
-Página
-
-↓
-
-Rotas
+```powershell
+npm test
 ```
 
-Essa abordagem facilita a manutenção, reutilização de código e evolução do projeto.
+Para gerar o relatório de cobertura:
 
----
-
-# 📦 Componentes Reutilizáveis
-
-## CRUD
-
-- CrudPage
-- CrudToolbar
-- CrudTable
-- CrudDialog
-- CrudActions
-- CrudResponsiveList
-- CrudCard
-
-## Formulários
-
-- AppTextField
-- AppSelectField
-- AppDateField
-- AppPhoneField
-- AppTextarea
-
-## Feedback
-
-- AppSnackbar
-- LoadingOverlay
-- EmptyState
-- ErrorState
-- ConfirmDialog
-
----
-
-# 📱 Responsividade
-
-O projeto foi desenvolvido com foco em dispositivos móveis.
-
-### Desktop
-
-- Tabelas completas
-- Sidebar expandida
-- Layout otimizado para telas grandes
-
-### Mobile
-
-- Cards responsivos
-- Drawer lateral
-- Componentes adaptados para toque
-- Layout otimizado para telas pequenas
-
----
-
-# 🔄 Comunicação com a API
-
-A comunicação é realizada utilizando **Axios**, com uma instância centralizada.
-
-Recursos implementados:
-
-- Base URL configurável por variável de ambiente
-- Interceptors para requisições e respostas
-- Tratamento centralizado de erros
-- Preparação para autenticação JWT
-
----
-
-# 🔐 Autenticação
-
-Estrutura preparada para:
-
-- Login
-- JWT
-- Refresh Token
-- Rotas protegidas
-- Controle de permissões
-
----
-
-# 📋 Funcionalidades Implementadas
-
-## Alunos
-
-- Listagem paginada
-- Cadastro
-- Edição
-- Exclusão
-- Busca
-- Validação de formulários
-- Feedback visual
-- Responsividade
-
----
-
-# 🎯 Padrões Utilizados
-
-- Feature-First Architecture
-- Componentes reutilizáveis
-- Hooks customizados
-- Barrel Files
-- Context API
-- Providers centralizados
-- Layouts reutilizáveis
-- Responsividade Mobile First
-
----
-
-# 🛣️ Roadmap
-
-## Em desenvolvimento
-
-- Personais
-- Planos
-- Matrículas
-- Exercícios
-- Treinos
-- Dashboard
-- Autenticação JWT
-- Controle de permissões
-- Tema Dark Mode
-- Testes automatizados
-
----
-
-# ⚙️ Como Executar
-
-## Clonar o projeto
-
-```bash
-git clone https://github.com/BrenoRodrigues05/academia-web.git
+```powershell
+npm run test:coverage
 ```
 
-## Instalar dependências
+O relatório HTML será criado no diretório `coverage/`.
 
-```bash
-npm install
-```
+## Estrutura de telas
 
-## Executar
+- `/`: login.
+- `/register`: cadastro de aluno.
+- `/dashboard`: visão geral.
+- `/alunos`: gerenciamento de alunos.
+- `/personais`: gerenciamento de personais.
+- `/planos`: gerenciamento e consulta de planos.
+- `/matriculas`: gerenciamento de matrículas.
+- `/exercicios`: gerenciamento de exercícios.
+- `/treinos`: gerenciamento ou consulta de treinos.
+- `/produtos`: gerenciamento de produtos.
+- `/loja`: loja da academia.
 
-```bash
-npm run dev
-```
+## Variáveis de ambiente
 
----
+| Variável | Obrigatória | Descrição |
+|---|---:|---|
+| `VITE_API_URL` | Sim | URL base da Academia API |
 
-# 👨‍💻 Autor
+## Autor
 
-## Breno Rodrigues
+Breno Rodrigues
 
-Desenvolvedor Full Stack
-
-Portfólio:
-
-https://www.brenorodriguesdev.com.br/
-
----
-
-# ⭐ Projeto em evolução
-
-Este projeto está sendo desenvolvido com foco em aprendizado contínuo, aplicação de boas práticas e construção de uma arquitetura moderna para aplicações React escaláveis.
+- Portfólio: https://www.brenorodriguesdev.com.br/
+- GitHub: https://github.com/BrenoRodrigues05
