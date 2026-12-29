@@ -12,6 +12,7 @@ import useTreinos from "../hooks/useTreinos";
 import useAlunos from "@/features/alunos/hooks/useAlunos";
 import useExercicios from "@/features/exercicios/hooks/useExercicios";
 import usePersonais from "@/features/personais/hooks/usePersonais";
+import PersonalService from "@/features/personais/api/PersonalService";
 
 import TreinoDialog from "../components/TreinoDialog";
 import TreinoTable from "../components/TreinoTable";
@@ -23,6 +24,29 @@ import type { TreinoFormData } from "../validation/treinoSchema";
 
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { UserRole } from "@/shared/enums/UserRole"; 
+
+async function findPersonalIdByUser(userId: number, login: string) {
+    const normalizedLogin = login.trim().toLowerCase();
+    let page = 0;
+    let totalPages = 1;
+
+    while (page < totalPages) {
+        const response = await PersonalService.findAll(page, 100);
+        const personal = response.content.find(
+            (candidate) =>
+                (candidate.usuario?.id !== undefined &&
+                    String(candidate.usuario.id) === String(userId)) ||
+                candidate.email.trim().toLowerCase() === normalizedLogin
+        );
+
+        if (personal) return personal.id;
+
+        totalPages = response.totalPages;
+        page += 1;
+    }
+
+    return undefined;
+}
 
 export default function TreinoPage() {
     const { user } = useAuth();
@@ -36,9 +60,66 @@ export default function TreinoPage() {
             "ADMIN"
         ].includes(user.role)
     );
+    const isPersonal = user?.role === UserRole.PERSONAL;
 
     const { data: personaisData } = usePersonais(); 
     const personais = personaisData?.content ?? (Array.isArray(personaisData) ? personaisData : []);
+    const personalLogado = personais.find(
+        (personal) =>
+            (user?.id !== undefined &&
+                personal.usuario?.id !== undefined &&
+                String(personal.usuario.id) === String(user.id)) ||
+            personal.email?.trim().toLowerCase() === user?.login?.trim().toLowerCase()
+    );
+    const [personalIdByUser, setPersonalIdByUser] = useState<number>();
+
+    useEffect(() => {
+        if (!isPersonal || !user?.login) return;
+
+        let active = true;
+        findPersonalIdByUser(user.id, user.login)
+            .then((personalId) => {
+                if (active && personalId !== undefined) {
+                    setPersonalIdByUser(personalId);
+                }
+            })
+            .catch((error) => {
+                console.error("Erro ao identificar o cadastro do personal logado:", error);
+            });
+
+        return () => {
+            active = false;
+        };
+    }, [isPersonal, user?.login]);
+
+    const currentPersonalId = user?.personalId ?? personalIdByUser ?? personalLogado?.id;
+    const formPersonalId = currentPersonalId ?? user?.id ?? 0;
+
+    function canManageTreino(treino: Treino) {
+        if (!isPersonal) return true;
+
+        const personalIdTreino = treino.personal?.id ?? treino.personalId;
+        const treinoUserId = treino.personal?.usuario?.id;
+        const treinoPersonalEmail = treino.personal?.email?.trim().toLowerCase();
+        const usuarioLogin = user?.login?.trim().toLowerCase();
+        const vinculadoAoUsuarioLogado =
+            user?.id !== undefined &&
+            treinoUserId !== undefined &&
+            String(treinoUserId) === String(user.id);
+        const vinculadoAoLoginDoPersonal =
+            Boolean(treinoPersonalEmail && usuarioLogin) &&
+            treinoPersonalEmail === usuarioLogin;
+        const vinculadoAoCadastroDoPersonal =
+            currentPersonalId !== undefined &&
+            personalIdTreino !== undefined &&
+            String(personalIdTreino) === String(currentPersonalId);
+
+        return (
+            vinculadoAoUsuarioLogado ||
+            vinculadoAoLoginDoPersonal ||
+            vinculadoAoCadastroDoPersonal
+        );
+    }
 
     const treinoHook = useTreinos();
     const alunoHook = useAlunos();
@@ -69,6 +150,7 @@ export default function TreinoPage() {
     }
 
     function handleEditar(treino: Treino) {
+        if (!canManageTreino(treino)) return;
         setSelectedTreino(treino);
         setDialogOpen(true);
     }
@@ -81,6 +163,10 @@ export default function TreinoPage() {
     }
 
     async function handleSubmit(data: TreinoFormData) {
+        if (selectedTreino && !canManageTreino(selectedTreino)) {
+            handleClose();
+            return;
+        }
         setSubmitting(true);
         try {
             if (selectedTreino) {
@@ -97,12 +183,18 @@ export default function TreinoPage() {
     }
 
     function handleSolicitarExclusao(treino: Treino) {
+        if (!canManageTreino(treino)) return;
         setTreinoTarget(treino);
         setDeleteDialogOpen(true);
     }
 
     async function confirmExcluir() {
         if (!treinoTarget) return;
+        if (!canManageTreino(treinoTarget)) {
+            setDeleteDialogOpen(false);
+            setTreinoTarget(null);
+            return;
+        }
         try {
             await treinoHook.remove(treinoTarget.id);
         } catch (error) {
@@ -187,6 +279,7 @@ export default function TreinoPage() {
                 onEdit={handleEditar}
                 onDelete={handleSolicitarExclusao}
                 onStatus={treinoHook.alterarStatus}
+                canManageTreino={canManageTreino}
                 onReatribuirPersonal={
                     isAdminOrSuperAdmin
                         ? (treino) => setTreinoParaReatribuir(treino)
@@ -332,7 +425,7 @@ export default function TreinoPage() {
                             exercicios={exerciciosList}
                             personais={personais}
                             isAdminOrSuperAdmin={isAdminOrSuperAdmin}
-                            currentPersonalId={user?.personalId ?? user?.id ?? 0}
+                            currentPersonalId={formPersonalId}
                             onClose={handleClose}
                             onSubmit={handleSubmit}
                         />

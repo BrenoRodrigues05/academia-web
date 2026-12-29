@@ -11,6 +11,7 @@ type Props = {
     onDelete: (treino: Treino) => void;
     onStatus?: (treino: Treino) => void;
     onReatribuirPersonal?: (treino: Treino) => void;
+    canManageTreino?: (treino: Treino) => boolean;
 };
 
 export default function TreinoTable({
@@ -19,6 +20,7 @@ export default function TreinoTable({
     onDelete,
     onStatus,
     onReatribuirPersonal,
+    canManageTreino,
 }: Props) {
     const columns: CrudColumn<Treino>[] = [
         {
@@ -61,31 +63,35 @@ export default function TreinoTable({
             header: "Ações",
             align: "center",
             width: 180,
-            render: (treino) => (
-                <Stack 
-                    direction="row" 
-                    spacing={1} 
-                    sx={{ justifyContent: "center", alignItems: "center" }}
-                >
-                    {onReatribuirPersonal && (
-                        <Tooltip title="Trocar Personal">
-                            <IconButton
-                                size="small"
-                                color="primary"
-                                onClick={() => onReatribuirPersonal(treino)}
-                            >
-                                <SwapHorizIcon fontSize="small" />
-                            </IconButton>
-                        </Tooltip>
-                    )}
+            render: (treino) => {
+                if (canManageTreino && !canManageTreino(treino)) return null;
 
-                    <CrudActions
-                        onEdit={() => onEdit(treino)}
-                        onDelete={() => onDelete(treino)}
-                        onDeactivate={onStatus ? () => onStatus(treino) : undefined}
-                    />
-                </Stack>
-            ),
+                return (
+                    <Stack
+                        direction="row"
+                        spacing={1}
+                        sx={{ justifyContent: "center", alignItems: "center" }}
+                    >
+                        {onReatribuirPersonal && (
+                            <Tooltip title="Trocar Personal">
+                                <IconButton
+                                    size="small"
+                                    color="primary"
+                                    onClick={() => onReatribuirPersonal(treino)}
+                                >
+                                    <SwapHorizIcon fontSize="small" />
+                                </IconButton>
+                            </Tooltip>
+                        )}
+
+                        <CrudActions
+                            onEdit={() => onEdit(treino)}
+                            onDelete={() => onDelete(treino)}
+                            onDeactivate={onStatus ? () => onStatus(treino) : undefined}
+                        />
+                    </Stack>
+                );
+            },
         },
     ];
 

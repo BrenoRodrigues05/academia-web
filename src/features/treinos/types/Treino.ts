@@ -23,6 +23,8 @@ export interface Treino {
 
     personal: Personal;
 
+    personalId?: number;
+
     nomePersonal: string;
 
     itens: ItemTreino[];

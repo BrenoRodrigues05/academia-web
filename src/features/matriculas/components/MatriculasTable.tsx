@@ -9,7 +9,7 @@ import type { Matricula } from "../types";
 interface MatriculasTableProps {
     matriculas: Matricula[];
     onEdit: (matricula: Matricula) => void;
-    onToggleStatus: (matricula: Matricula) => void;
+    onToggleStatus?: (matricula: Matricula) => void;
     }
 
     export default function MatriculasTable({
@@ -65,7 +65,7 @@ interface MatriculasTableProps {
         render: (matricula) => (
             <CrudActions
             onEdit={() => onEdit(matricula)}
-            onDeactivate={() => onToggleStatus(matricula)}
+            onDeactivate={onToggleStatus ? () => onToggleStatus(matricula) : undefined}
             isAtivo={matricula.ativa}
             />
         ),

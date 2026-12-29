@@ -31,13 +31,13 @@ export const menuItems: MenuItem[] = [
     label: "Alunos",
     path: "/alunos",
     icon: SchoolIcon,
-    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PERSONAL],
+    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN],
   },
   {
     label: "Matrículas",
     path: "/matriculas",
     icon: AssignmentIcon,
-    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PERSONAL],
+    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN],
   },
   {
     label: "Personais",
@@ -49,7 +49,7 @@ export const menuItems: MenuItem[] = [
     label: "Planos",
     path: "/planos",
     icon: WorkspacePremiumIcon,
-    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.PERSONAL, UserRole.ALUNO],
+    roles: [UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.ALUNO],
   },
   {
     label: "Loja",

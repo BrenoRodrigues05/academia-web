@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
+import { AxiosError } from "axios";
 import {
     Box,
     Button,
@@ -28,13 +30,25 @@ import {
 
     import MainLayout from "@/layouts/MainLayout";
     import { AppPageHeader, AppLoading } from "@/components/ui";
-    import { ErrorState } from "@/components/feedback";
+    import { AppSnackbar, ErrorState } from "@/components/feedback";
+    import CrudDialog from "@/components/crud/CrudDialog";
+    import { AppSelectField } from "@/components/forms";
 
     import MatriculaService from "@/features/matriculas/api/MatriculaService";
+    import type { Plano } from "../types";
+    import useNotification from "@/hooks/useNotification";
+
+    function getErrorMessage(error: unknown, fallback: string) {
+        if (error instanceof AxiosError) {
+            const message = error.response?.data?.message;
+            if (typeof message === "string" && message.trim()) return message;
+        }
+        return fallback;
+    }
 
     export default function AlunoPlanoView() {
     const [matricula, setMatricula] = useState<any | null>(null);
-    const [planosDisponiveis, setPlanosDisponiveis] = useState<any[]>([]);
+    const [planosDisponiveis, setPlanosDisponiveis] = useState<Plano[]>([]);
     const [semPlano, setSemPlano] = useState(false);
 
     const [loading, setLoading] = useState(true);
@@ -49,10 +63,18 @@ import {
     const [openCancelModal, setOpenCancelModal] = useState(false);
     const [planoSelecionado, setPlanoSelecionado] = useState<any | null>(null);
     const [openContratarModal, setOpenContratarModal] = useState(false);
+    const [openAlterarPlanoModal, setOpenAlterarPlanoModal] = useState(false);
+    const [novoPlanoId, setNovoPlanoId] = useState("");
+    const [loadingPlanos, setLoadingPlanos] = useState(false);
     const [actionLoading, setActionLoading] = useState(false);
+    const { notification, showSuccess, showError, closeNotification } = useNotification();
 
     const isAtiva = Boolean(matricula?.ativa ?? matricula?.ativo);
     const precisaAssinar = semPlano || (matricula && !isAtiva);
+    const outrosPlanos = planosDisponiveis.filter(
+        (plano) =>
+            String(plano.id) !== String(matricula?.plano?.id ?? matricula?.planoId)
+    );
 
     const carregarDados = async () => {
         setLoading(true);
@@ -90,10 +112,54 @@ import {
     const buscarPlanosDisponiveis = async () => {
         try {
         const res = await MatriculaService.getPlanos();
-        setPlanosDisponiveis(res.content ?? []);
+        setPlanosDisponiveis(Array.isArray(res) ? res : res.content ?? []);
         } catch (err) {
         console.error("Erro ao buscar planos disponíveis:", err);
         setError(true);
+        }
+    };
+
+    const handleOpenAlterarPlano = async () => {
+        setNovoPlanoId("");
+        setOpenAlterarPlanoModal(true);
+        if (planosDisponiveis.length > 0) return;
+
+        setLoadingPlanos(true);
+        try {
+            const res = await MatriculaService.getPlanos();
+            setPlanosDisponiveis(Array.isArray(res) ? res : res.content ?? []);
+        } catch (err) {
+            console.error("Erro ao buscar planos disponíveis para alteração:", err);
+            showError(getErrorMessage(err, "Não foi possível carregar os planos disponíveis."));
+        } finally {
+            setLoadingPlanos(false);
+        }
+    };
+
+    const handleAlterarPlano = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!matricula?.id || !novoPlanoId) return;
+
+        setActionLoading(true);
+        try {
+            const response = await MatriculaService.editarPlano(matricula.id, Number(novoPlanoId));
+            setOpenAlterarPlanoModal(false);
+            setNovoPlanoId("");
+            showSuccess("Solicitação de alteração do plano enviada com sucesso.");
+
+            if (response?.qrCodeBase64 || response?.pixCopiaECola) {
+                setPixModalData({
+                    qrCodeBase64: response.qrCodeBase64,
+                    pixCopiaECola: response.pixCopiaECola,
+                });
+            }
+
+            await carregarDados();
+        } catch (err) {
+            console.error("Erro ao alterar plano:", err);
+            showError(getErrorMessage(err, "Não foi possível alterar seu plano. Tente novamente."));
+        } finally {
+            setActionLoading(false);
         }
     };
 
@@ -141,6 +207,7 @@ import {
             carregarDados();
         } catch (err) {
             console.error("Erro ao contratar plano:", err);
+            showError(getErrorMessage(err, "Não foi possível contratar o plano. Tente novamente."));
         } finally {
             setActionLoading(false);
         }
@@ -338,9 +405,7 @@ import {
                     variant="outlined"
                     color="primary"
                     startIcon={<SwapHorizIcon />}
-                    onClick={() => {
-                    alert("Para alterar seu plano, entre em contato com a recepção.");
-                    }}
+                    onClick={handleOpenAlterarPlano}
                 >
                     Alterar Plano
                 </Button>
@@ -380,6 +445,41 @@ import {
             </Button>
             </DialogActions>
         </Dialog>
+
+        <CrudDialog
+            open={openAlterarPlanoModal}
+            title="Alterar Plano"
+            loading={actionLoading}
+            maxWidth="sm"
+            submitLabel="Solicitar alteração"
+            submitDisabled={!novoPlanoId || loadingPlanos}
+            onClose={() => setOpenAlterarPlanoModal(false)}
+        >
+            <form id="crud-form" onSubmit={handleAlterarPlano}>
+                <Box sx={{ display: "grid", gap: 2 }}>
+                    <Typography color="text.secondary">
+                        Selecione o plano que deseja contratar no lugar do plano atual.
+                    </Typography>
+                    <AppSelectField
+                        label="Novo plano"
+                        value={novoPlanoId}
+                        onChange={(event) => setNovoPlanoId(String(event.target.value))}
+                        disabled={loadingPlanos || actionLoading}
+                        options={outrosPlanos.map((plano) => ({
+                                value: String(plano.id),
+                                label: `${plano.nome} — R$ ${Number(plano.valor).toFixed(2)}/mês`,
+                            }))}
+                        helperText={
+                            loadingPlanos
+                                ? "Carregando planos..."
+                                : outrosPlanos.length === 0
+                                    ? "Não há outros planos disponíveis para alteração."
+                                    : undefined
+                        }
+                    />
+                </Box>
+            </form>
+        </CrudDialog>
 
         <Dialog open={Boolean(pixModalData)} onClose={() => setPixModalData(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ textAlign: "center", fontWeight: "bold" }}>
@@ -455,6 +555,13 @@ import {
             </Button>
             </DialogActions>
         </Dialog>
+
+        <AppSnackbar
+            open={notification.open}
+            message={notification.message}
+            severity={notification.severity}
+            onClose={closeNotification}
+        />
         </MainLayout>
     );
 }

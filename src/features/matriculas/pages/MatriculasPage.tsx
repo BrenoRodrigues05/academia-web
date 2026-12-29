@@ -15,6 +15,8 @@ import MatriculasDialog from "../components/MatriculasDialog";
 
 import type { Matricula } from "../types";
 import type { MatriculaFormData } from "../validation/matriculasSchema";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { UserRole } from "@/shared/enums/UserRole";
 
 type StatusMatriculaFilter = "todos" | "ativas" | "inativas";
 type PlanoFilter = "todos" | string;
@@ -26,6 +28,8 @@ const statusOptions = [
     ];
 
     export default function MatriculasPage() {
+    const { user } = useAuth();
+    const canToggleMatriculaStatus = user?.role !== UserRole.PERSONAL;
     const {
         data,
         loading,
@@ -149,7 +153,7 @@ const statusOptions = [
         <MatriculasTable
             matriculas={filteredMatriculas}
             onEdit={handleEditOpen}
-            onToggleStatus={toggleStatus}
+            onToggleStatus={canToggleMatriculaStatus ? toggleStatus : undefined}
         />
         );
     };

@@ -21,6 +21,8 @@ import { AlunoDialog, AlunoTable } from "../components";
 import useAlunos from "../hooks/useAlunos";
 import type { Aluno } from "../types/Aluno";
 import { Sexo } from "@/shared/enums/Sexo";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { UserRole } from "@/shared/enums/UserRole";
 
 type SearchType = "nome" | "email";
 type SexoFilterType = "todos" | Sexo;
@@ -69,6 +71,8 @@ const calcularIdade = (dataNascimentoString: string | undefined): number => {
 };
 
 export default function AlunosPage() {
+  const { user } = useAuth();
+  const canToggleAlunoStatus = user?.role !== UserRole.PERSONAL;
   const {
     data,
     loading,
@@ -237,7 +241,7 @@ export default function AlunosPage() {
         alunos={filteredAlunos}
         onEdit={handleEditOpen}
         onDelete={handleDeleteClick}
-        onDeactivate={handleDeactivateClick}
+        onDeactivate={canToggleAlunoStatus ? handleDeactivateClick : undefined}
       />
     );
   };
