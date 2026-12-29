@@ -33,9 +33,13 @@ export function useCrud<T>(
     const [loading, setLoading] =
         useState(false);
 
+    const [error, setError] =
+        useState<Error | null>(null);
+
     const load = useCallback(async () => {
 
         setLoading(true);
+        setError(null);
 
         try {
 
@@ -49,6 +53,8 @@ export function useCrud<T>(
                 setCount(total);
             }
 
+        } catch (cause) {
+            setError(cause instanceof Error ? cause : new Error("Erro ao carregar dados."));
         } finally {
 
             setLoading(false);
@@ -74,6 +80,8 @@ export function useCrud<T>(
         setPage,
 
         loading,
+
+        error,
 
         reload: load,
 
