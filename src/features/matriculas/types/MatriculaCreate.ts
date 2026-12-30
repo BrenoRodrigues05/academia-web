@@ -6,4 +6,6 @@ export interface MatriculaCreate {
 
     ativa: boolean;
 
+    diaVencimento: number;
+
 }

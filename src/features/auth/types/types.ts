@@ -9,6 +9,7 @@ export interface RegisterAlunoData {
     telefone: string;
     sexo: Sexo | string;
     planoId: number;
+    diaVencimento: number;
     }
 
     export interface RegisterPixResponse {

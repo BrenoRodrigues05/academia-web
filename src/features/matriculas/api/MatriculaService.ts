@@ -56,9 +56,14 @@ class MatriculaService extends BaseCrudService<Matricula> {
         return response.data;
     }
 
-    async editarPlano(idMatricula: number, idPlano: number) {
-        const response = await api.put(
-        `${this.endpoint}/${idMatricula}/plano/${idPlano}`
+    async editarPlano(
+        idMatricula: number,
+        idPlano: number,
+        diaVencimento?: number
+    ) {
+        const response = await api.put<Matricula>(
+        `${this.endpoint}/${idMatricula}/plano/${idPlano}`,
+        diaVencimento === undefined ? undefined : { diaVencimento }
         );
         return response.data;
     }

@@ -1,10 +1,11 @@
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Alert, Autocomplete, Box, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Autocomplete, Box, MenuItem, Stack, TextField, Typography } from "@mui/material";
 
 import { matriculaSchema } from "../validation/matriculasSchema";
 import type { MatriculaFormData } from "../validation/matriculasSchema";
 import type { MatriculaCreate, Matricula } from "../types";
+import { DIAS_VENCIMENTO } from "../constants";
 import type { Aluno } from "@/features/alunos/types";
 import type { Plano } from "@/features/planos/types";
 
@@ -49,6 +50,7 @@ interface MatriculaFormProps {
         alunoId: defaultValues?.alunoId ?? 0,
         planoId: defaultValues?.planoId ?? 0,
         ativa: defaultValues?.ativa ?? false,
+        diaVencimento: defaultValues?.diaVencimento ?? 0,
         },
     });
 
@@ -146,6 +148,32 @@ interface MatriculaFormProps {
                     />
                 )}
                 />
+            )}
+            />
+
+            <Controller
+            name="diaVencimento"
+            control={control}
+            render={({ field, fieldState }) => (
+                <TextField
+                {...field}
+                select
+                label="Dia do vencimento"
+                value={field.value || ""}
+                onChange={(event) => field.onChange(Number(event.target.value))}
+                disabled={isMatriculaInativa || loading}
+                error={!!fieldState.error}
+                helperText={fieldState.error?.message ?? "Escolha o dia mensal de vencimento."}
+                >
+                <MenuItem value="" disabled>
+                    Selecione o dia do vencimento
+                </MenuItem>
+                {DIAS_VENCIMENTO.map((dia) => (
+                    <MenuItem key={dia} value={dia}>
+                    Dia {dia}
+                    </MenuItem>
+                ))}
+                </TextField>
             )}
             />
         </Stack>

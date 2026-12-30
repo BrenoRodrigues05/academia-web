@@ -38,8 +38,18 @@ describe("schemas de validação", () => {
   });
 
   it("valida matrícula com aluno e plano positivos", () => {
-    expect(matriculaSchema.safeParse({ alunoId: 1, planoId: 2, ativa: true }).success).toBe(true);
-    expect(matriculaSchema.safeParse({ alunoId: 0, planoId: 0, ativa: true }).success).toBe(false);
+    expect(matriculaSchema.safeParse({
+      alunoId: 1, planoId: 2, ativa: true, diaVencimento: 31,
+    }).success).toBe(true);
+    expect(matriculaSchema.safeParse({
+      alunoId: 0, planoId: 0, ativa: true, diaVencimento: 28,
+    }).success).toBe(false);
+    expect(matriculaSchema.safeParse({
+      alunoId: 1, planoId: 2, ativa: true, diaVencimento: 32,
+    }).success).toBe(false);
+    expect(matriculaSchema.safeParse({
+      alunoId: 1, planoId: 2, ativa: true,
+    }).success).toBe(false);
   });
 
   it("converte preço e estoque de produto", () => {
@@ -71,8 +81,18 @@ describe("schemas de validação", () => {
     expect(registerSchema.safeParse({
       login: "aluno1", senha: "123456", nome: "Aluno Teste",
       email: "aluno@teste.com", dataNascimento: "2000-01-01",
-      telefone: "11999999999", sexo: "MASCULINO", planoId: 1,
+      telefone: "11999999999", sexo: "MASCULINO", planoId: 1, diaVencimento: 10,
     }).success).toBe(true);
+  });
+
+  it("exige um dia de vencimento válido no cadastro", () => {
+    const base = {
+      login: "aluno1", senha: "123456", nome: "Aluno Teste",
+      email: "aluno@teste.com", dataNascimento: "2000-01-01",
+      telefone: "11999999999", sexo: "MASCULINO", planoId: 1,
+    };
+    expect(registerSchema.safeParse(base).success).toBe(false);
+    expect(registerSchema.safeParse({ ...base, diaVencimento: 15 }).success).toBe(true);
   });
 
   it("rejeita período inválido e exercícios duplicados", () => {

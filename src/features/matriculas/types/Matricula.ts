@@ -15,6 +15,12 @@ export interface Matricula {
 
     qrCodeBase64: string;
 
+    diaVencimento: number;
+
+    dataVencimento: Date;
+
+    dataBloqueio: Date;
+
     aluno: Aluno;
 
     plano: Plano;

@@ -60,7 +60,11 @@ import type {
 
     async function update(idMatricula: number, data: MatriculaUpdate) {
         try {
-        await MatriculaService.editarPlano(idMatricula, data.planoId);
+        await MatriculaService.editarPlano(
+            idMatricula,
+            data.planoId,
+            data.diaVencimento
+        );
         showSuccess("Plano da matrícula atualizado com sucesso!");
         await crud.reload();
         } catch (error) {

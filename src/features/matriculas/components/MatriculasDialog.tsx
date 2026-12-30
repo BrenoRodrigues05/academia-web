@@ -44,6 +44,7 @@ interface MatriculasDialogProps {
                 ? matricula.plano?.id
                 : matricula.plano,
             ativa: matricula.ativa,
+            diaVencimento: matricula.diaVencimento,
         }
         : undefined;
 

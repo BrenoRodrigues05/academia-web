@@ -40,6 +40,7 @@ import {
     import type { Plano } from "@/features/planos/types";
     import type { RegisterPixResponse } from "../types/types";
     import RegisterPixModal from "../components/RegisterPixModal";
+    import { DIAS_VENCIMENTO } from "@/features/matriculas/constants";
 
     const ACCENT = "#C6FF3D";
     const BG = "#0A0A0F";
@@ -156,6 +157,7 @@ import {
         telefone: "",
         sexo: "MASCULINO",
         planoId: "" as any,
+        diaVencimento: 0,
         },
     });
 
@@ -518,6 +520,36 @@ import {
                         {planos.map((plano) => (
                             <MenuItem key={plano.id} value={plano.id}>
                             {plano.nome} — {formatMoney(plano.valor)}
+                            </MenuItem>
+                        ))}
+                        </TextField>
+                    )}
+                    />
+
+                    <Controller
+                    name="diaVencimento"
+                    control={control}
+                    render={({ field }) => (
+                        <TextField
+                        {...field}
+                        select
+                        label="Dia do vencimento"
+                        fullWidth
+                        error={!!errors.diaVencimento}
+                        helperText={errors.diaVencimento?.message ?? "Escolha o dia mensal de vencimento."}
+                        value={field.value || ""}
+                        onChange={(event) =>
+                            field.onChange(
+                                event.target.value === "" ? 0 : Number(event.target.value)
+                            )
+                        }
+                        >
+                        <MenuItem value="" disabled>
+                            Selecione o dia do vencimento
+                        </MenuItem>
+                        {DIAS_VENCIMENTO.map((dia) => (
+                            <MenuItem key={dia} value={dia}>
+                            Dia {dia}
                             </MenuItem>
                         ))}
                         </TextField>

@@ -35,6 +35,7 @@ import {
     import { AppSelectField } from "@/components/forms";
 
     import MatriculaService from "@/features/matriculas/api/MatriculaService";
+    import { DIAS_VENCIMENTO } from "@/features/matriculas/constants";
     import type { Plano } from "../types";
     import useNotification from "@/hooks/useNotification";
 
@@ -65,6 +66,7 @@ import {
     const [openContratarModal, setOpenContratarModal] = useState(false);
     const [openAlterarPlanoModal, setOpenAlterarPlanoModal] = useState(false);
     const [novoPlanoId, setNovoPlanoId] = useState("");
+    const [diaVencimento, setDiaVencimento] = useState<number | "">("");
     const [loadingPlanos, setLoadingPlanos] = useState(false);
     const [actionLoading, setActionLoading] = useState(false);
     const { notification, showSuccess, showError, closeNotification } = useNotification();
@@ -121,6 +123,7 @@ import {
 
     const handleOpenAlterarPlano = async () => {
         setNovoPlanoId("");
+        setDiaVencimento("");
         setOpenAlterarPlanoModal(true);
         if (planosDisponiveis.length > 0) return;
 
@@ -138,11 +141,15 @@ import {
 
     const handleAlterarPlano = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (!matricula?.id || !novoPlanoId) return;
+        if (!matricula?.matricula || !novoPlanoId || !diaVencimento) return;
 
         setActionLoading(true);
         try {
-            const response = await MatriculaService.editarPlano(matricula.id, Number(novoPlanoId));
+            const response = await MatriculaService.editarPlano(
+                matricula.matricula,
+                Number(novoPlanoId),
+                diaVencimento
+            );
             setOpenAlterarPlanoModal(false);
             setNovoPlanoId("");
             showSuccess("Solicitação de alteração do plano enviada com sucesso.");
@@ -168,10 +175,10 @@ import {
     }, []);
 
     const handleCancelarPlano = async () => {
-        if (!matricula?.id) return;
+        if (!matricula?.matricula) return;
         setActionLoading(true);
         try {
-        await MatriculaService.alterarStatus(matricula.id, false);
+        await MatriculaService.alterarStatus(matricula.matricula, false);
         setOpenCancelModal(false);
         carregarDados();
         } catch (err) {
@@ -182,15 +189,20 @@ import {
     };
 
         const handleContratarPlano = async () => {
-        if (!planoSelecionado) return;
+        if (!planoSelecionado || !diaVencimento) return;
         setActionLoading(true);
         try {
             let response;
             if (matricula && !isAtiva) {
-            response = await MatriculaService.editarPlano(matricula.id, planoSelecionado.id);
+            response = await MatriculaService.editarPlano(
+                matricula.matricula,
+                planoSelecionado.id,
+                diaVencimento
+            );
             } else {
             response = await MatriculaService.create({ 
-                planoId: planoSelecionado.id 
+                planoId: planoSelecionado.id,
+                diaVencimento,
             });
             }
 
@@ -320,6 +332,7 @@ import {
                         startIcon={<StarIcon />}
                         onClick={() => {
                         setPlanoSelecionado(plano);
+                        setDiaVencimento("");
                         setOpenContratarModal(true);
                         }}
                     >
@@ -430,6 +443,23 @@ import {
                 Deseja confirmar a contratação do plano <strong>{planoSelecionado?.nome}</strong> no valor de{" "}
                 <strong>R$ {Number(planoSelecionado?.valor ?? 0).toFixed(2)}/mês</strong>?
             </DialogContentText>
+            <AppSelectField
+                label="Dia do vencimento"
+                value={diaVencimento}
+                onChange={(event) =>
+                    setDiaVencimento(
+                        event.target.value === "" ? "" : Number(event.target.value)
+                    )
+                }
+                options={[
+                    { value: "", label: "Selecione o dia do vencimento" },
+                    ...DIAS_VENCIMENTO.map((dia) => ({
+                        value: dia,
+                        label: `Dia ${dia}`,
+                    })),
+                ]}
+                disabled={actionLoading}
+            />
             </DialogContent>
             <DialogActions>
             <Button onClick={() => setOpenContratarModal(false)} disabled={actionLoading}>
@@ -439,7 +469,7 @@ import {
                 onClick={handleContratarPlano}
                 color="primary"
                 variant="contained"
-                disabled={actionLoading}
+                disabled={actionLoading || !diaVencimento}
             >
                 {actionLoading ? "Processando..." : "Confirmar e Assinar"}
             </Button>
@@ -452,7 +482,7 @@ import {
             loading={actionLoading}
             maxWidth="sm"
             submitLabel="Solicitar alteração"
-            submitDisabled={!novoPlanoId || loadingPlanos}
+            submitDisabled={!novoPlanoId || !diaVencimento || loadingPlanos}
             onClose={() => setOpenAlterarPlanoModal(false)}
         >
             <form id="crud-form" onSubmit={handleAlterarPlano}>
@@ -476,6 +506,23 @@ import {
                                     ? "Não há outros planos disponíveis para alteração."
                                     : undefined
                         }
+                    />
+                    <AppSelectField
+                        label="Dia do vencimento"
+                        value={diaVencimento}
+                        onChange={(event) =>
+                            setDiaVencimento(
+                                event.target.value === "" ? "" : Number(event.target.value)
+                            )
+                        }
+                        options={[
+                                    { value: "", label: "Selecione o dia do vencimento" },
+                                    ...DIAS_VENCIMENTO.map((dia) => ({
+                                        value: dia,
+                                        label: `Dia ${dia}`,
+                                    })),
+                        ]}
+                        disabled={actionLoading}
                     />
                 </Box>
             </form>
