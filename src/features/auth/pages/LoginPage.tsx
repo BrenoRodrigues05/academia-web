@@ -354,7 +354,7 @@ export default function LoginPage() {
                 )}
               </Button>
 
-              <Typography
+              {/* <Typography
                 variant="body2"
                 color="text.secondary"
                 align="center"
@@ -368,7 +368,7 @@ export default function LoginPage() {
                 >
                   Cadastre-se aqui
                 </Link>
-              </Typography>
+              </Typography */}
             </Stack>
           </Box>
         </Box>
